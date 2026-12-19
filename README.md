@@ -34,20 +34,16 @@ Destaque automático em cores RGB vivas (24-bit TrueColour) otimizado para fundo
 
 ---
 
-## Como compilar (Windows com MSYS2 UCRT64)
+## Como compilar (Windows com MSVC / Visual Studio Build Tools)
 
-1. Instale o [MSYS2](https://www.msys2.org/) e abra o terminal **MSYS2 UCRT64**.
-2. Instale as dependências:
-   ```bash
-   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
-   ```
-3. Compile o projeto:
-   ```bash
-   cmake -B build -G Ninja
+1. Instale o [Build Tools for Visual Studio](https://visualstudio.microsoft.com/downloads/) marcando a carga de trabalho **"Desenvolvimento para desktop com C++"** (inclui **MSVC**, **Windows SDK**, **CMake** e **Ninja**).
+2. Abra o **x64 Native Tools Command Prompt for VS** (ou carregue o ambiente com `vcvars64.bat`) na pasta do projeto e execute:
+   ```bat
+   cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
    cmake --build build --target putty plink
    ```
 
-Os executáveis gerados ficarão em `build/putty.exe` e `build/plink.exe`.
+Os executáveis otimizados em modo **Release** serão gerados em `build\putty.exe` e `build\plink.exe`.
 
 ---
 
