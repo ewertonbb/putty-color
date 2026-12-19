@@ -1,0 +1,16 @@
+Windows Registry Editor Version 5.00
+
+; Registra o protocolo ssh:// no Windows chamando o putty.exe a partir do PATH do sistema.
+; Remove o prefixo "ssh://" e qualquer barra "/" final antes de passar o IP/host ao PuTTY.
+; Exemplos suportados: ssh://192.168.15.254 e ssh://192.168.15.254/
+
+[HKEY_CURRENT_USER\Software\Classes\ssh]
+@="URL:SSH Protocol"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\ssh\shell]
+
+[HKEY_CURRENT_USER\Software\Classes\ssh\shell\open]
+
+[HKEY_CURRENT_USER\Software\Classes\ssh\shell\open\command]
+@="cmd.exe /v:on /c \"set u=%1& set u=!u:ssh://=!& set u=!u:/=!& start \"\" putty.exe -ssh !u!\""
