@@ -6386,7 +6386,9 @@ static void do_paint(Terminal *term)
 
             do_copy = false;
             if (!termchars_equal_override(&term->disptext[i]->chars[j],
-                                          d, tchar, tattr)) {
+                                          d, tchar, tattr) ||
+                !truecolour_equal(term->disptext[i]->chars[j].truecolour,
+                                  newline[j].truecolour)) {
                 do_copy = true;
                 dirty_run = true;
             }

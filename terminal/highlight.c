@@ -585,6 +585,13 @@ void term_syntax_highlight_line(termchar *line, int cols)
 
     for (int i = 0; i < cols; i++) {
         unsigned long ch = line[i].chr;
+        /*
+         * On Windows, unitab_line maps direct-font ASCII glyphs into
+         * CSET_ACP (0xDD00) or CSET_OEMCP (0xDC00), and raw ASCII may
+         * carry CSET_ASCII. Strip those charset prefixes before testing.
+         */
+        if (DIRECT_FONT(ch) || (ch & CSET_MASK) == CSET_ASCII)
+            ch &= 0xFF;
         s[i] = (ch >= 0x20 && ch <= 0x7E) ? (char)ch : ' ';
     }
     s[cols] = '\0';
