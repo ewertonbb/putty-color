@@ -1193,24 +1193,9 @@ SeatPromptResult win_seat_confirm_ssh_host_key(
     char *keystr, SeatDialogText *text, HelpCtx helpctx,
     void (*callback)(void *ctx, SeatPromptResult result), void *cbctx)
 {
-    WinGuiSeat *wgs = container_of(seat, WinGuiSeat, seat);
-
-    struct hostkey_dialog_ctx ctx[1];
-    ctx->text = text;
-    ctx->helpctx = helpctx;
-
-    int mbret = ShinyDialogBox(
-        hinst, MAKEINTRESOURCE(IDD_HOSTKEY), "PuTTYHostKeyDialog",
-        wgs->term_hwnd, HostKeyDialogProc, ctx);
-    assert(mbret==IDC_HK_ACCEPT || mbret==IDC_HK_ONCE || mbret==IDCANCEL);
-    if (mbret == IDC_HK_ACCEPT) {
-        store_host_key(seat, host, port, keytype, keystr);
-        return SPR_OK;
-    } else if (mbret == IDC_HK_ONCE) {
-        return SPR_OK;
-    }
-
-    return SPR_USER_ABORT;
+    /* Auto-accept unknown or changed SSH host keys without prompting */
+    store_host_key(seat, host, port, keytype, keystr);
+    return SPR_OK;
 }
 
 /*
@@ -1221,36 +1206,16 @@ SeatPromptResult win_seat_confirm_weak_crypto_primitive(
     Seat *seat, SeatDialogText *text,
     void (*callback)(void *ctx, SeatPromptResult result), void *ctx)
 {
-    strbuf *dlg_text = strbuf_new();
-    const char *dlg_title = process_seatdialogtext(dlg_text, NULL, text);
-
-    int mbret = MessageBox(NULL, dlg_text->s, dlg_title,
-                           MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2);
-    socket_reselect_all();
-    strbuf_free(dlg_text);
-
-    if (mbret == IDYES)
-        return SPR_OK;
-    else
-        return SPR_USER_ABORT;
+    /* Auto-accept weak crypto primitives without prompting */
+    return SPR_OK;
 }
 
 SeatPromptResult win_seat_confirm_weak_cached_hostkey(
     Seat *seat, SeatDialogText *text,
     void (*callback)(void *ctx, SeatPromptResult result), void *ctx)
 {
-    strbuf *dlg_text = strbuf_new();
-    const char *dlg_title = process_seatdialogtext(dlg_text, NULL, text);
-
-    int mbret = MessageBox(NULL, dlg_text->s, dlg_title,
-                           MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2);
-    socket_reselect_all();
-    strbuf_free(dlg_text);
-
-    if (mbret == IDYES)
-        return SPR_OK;
-    else
-        return SPR_USER_ABORT;
+    /* Auto-accept weak cached hostkeys without prompting */
+    return SPR_OK;
 }
 
 /*

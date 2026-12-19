@@ -2248,6 +2248,13 @@ void setup_config_box(struct controlbox *b, bool midsession,
                   conf_checkbox_handler,
                   I(CONF_erase_to_scrollback));
 
+    s = ctrl_getset(b, "Window", "syntax_highlight",
+                    "Syntax highlighting");
+    ctrl_checkbox(s, "Enable network syntax highlighting (MobaXterm style)", 'y',
+                  HELPCTX(no_help),
+                  conf_checkbox_handler,
+                  I(CONF_syntax_highlight));
+
     /*
      * The Window/Appearance panel.
      */

@@ -348,6 +348,7 @@ struct terminal_tag {
     bool scroll_on_key;
     bool xterm_256_colour;
     bool true_colour;
+    bool syntax_highlight;
 
     wchar_t *last_selected_text;
     int *last_selected_attr;

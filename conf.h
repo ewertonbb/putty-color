@@ -930,6 +930,11 @@ CONF_OPTION(true_colour,
     DEFAULT_BOOL(true),
     SAVE_KEYWORD("TrueColour"),
 )
+CONF_OPTION(syntax_highlight,
+    VALUE_TYPE(BOOL),
+    DEFAULT_BOOL(true),
+    SAVE_KEYWORD("SyntaxHighlight"),
+)
 CONF_OPTION(system_colour,
     VALUE_TYPE(BOOL),
     DEFAULT_BOOL(false),

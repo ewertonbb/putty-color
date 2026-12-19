@@ -12,6 +12,7 @@
 #include <assert.h>
 #include "putty.h"
 #include "terminal.h"
+#include "highlight.h"
 
 #define VT52_PLUS
 
@@ -1675,6 +1676,7 @@ static void term_copy_stuff_from_conf(Terminal *term)
     term->xterm_mouse_forbidden = conf_get_bool(term->conf, CONF_no_mouse_rep);
     term->xterm_256_colour = conf_get_bool(term->conf, CONF_xterm_256_colour);
     term->true_colour = conf_get_bool(term->conf, CONF_true_colour);
+    term->syntax_highlight = conf_get_bool(term->conf, CONF_syntax_highlight);
 
     /*
      * Parse the control-character escapes in the configured
@@ -6233,6 +6235,10 @@ static void do_paint(Terminal *term)
             newline[j].cc_next = 0;
         }
 
+        if (term->syntax_highlight) {
+            term_syntax_highlight_line(newline, term->cols);
+        }
+
         /*
          * Now loop over the line again, noting where things have
          * changed.
@@ -6257,7 +6263,9 @@ static void do_paint(Terminal *term)
 
             if (term->disptext[i]->chars[j].chr != newline[j].chr ||
                 (term->disptext[i]->chars[j].attr &~ DATTR_MASK)
-                != newline[j].attr) {
+                != newline[j].attr ||
+                !truecolour_equal(term->disptext[i]->chars[j].truecolour,
+                                  newline[j].truecolour)) {
                 int k;
 
                 if (!dirtyrect) {
