@@ -7,7 +7,8 @@ Versão customizada do **PuTTY para Windows** focada em operação e troubleshoo
 ## Novos Recursos
 
 ### 1. Conexão SSH sem alertas bloqueantes (`putty.exe` e `plink.exe`)
-- **Aceite automático de chave SSH (Host Key):** remove a tela/prompt de confirmação (*Accept* / `y/n`) no primeiro acesso a um dispositivo e o alerta *WARNING - POTENTIAL SECURITY BREACH* quando outro equipamento assume o mesmo endereço IP. A chave é salva/atualizada automaticamente no cache.
+- **Aceite automático de chave SSH (Host Key):** remove a tela/prompt de confirmação (*Accept* / `y/n`) no primeiro acesso a um dispositivo e o alerta *WARNING - POTENTIAL SECURITY BREACH* quando outro equipamento assume o mesmo endereço IP.
+- **Armazenamento no Registro do Windows:** as chaves SSH continuam sendo gravadas e atualizadas silenciosamente em `HKEY_CURRENT_USER\Software\SimonTatham\PuTTY\SshHostKeys` (no 1º acesso salva; quando outro equipamento assume o mesmo IP, sobrescreve automaticamente).
 - **Supressão de alertas de criptografia legada:** aceita automaticamente algoritmos antigos frequentemente presentes em switches legados sem abrir caixas ou prompts de aviso.
 - Aplicado tanto no executável gráfico (`putty.exe`) quanto no utilitário de linha de comando (`plink.exe`).
 
