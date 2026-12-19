@@ -22,11 +22,13 @@ Destaque automático em cores RGB vivas (24-bit TrueColour) otimizado para fundo
 | **Aviso / Estado intermediário** | Amarelo | `warn`, `warning`, `half`, `a-half`, `standby`, `backup`, `learning`, `listening`, `init`, `idle`, `timeout`, `mismatch`, `adm`, `altn`, `desi`, `trunk`, `hybrid`, `access`, `tagged`, `untagged` |
 | **IPv4 / CIDR** | Ciano | `10.0.0.1`, `192.168.1.0/24` |
 | **MAC e IPv6** | Magenta | `aabb-ccdd-eeff` (Huawei/HPE), `aabb.ccdd.eeff` (Cisco), `aa:bb:cc:dd:ee:ff`, `fe80::1/64` *(sem confundir horários como `17:45:00`)* |
-| **Interfaces de rede** | Azul claro | `GE0/0/1`, `XGE0/0/1`, `10GE1/0/1`, `GigabitEthernet0/0/1`, `Eth-Trunk1`, `Vlanif10`, `Bridge-Aggregation1`, `Vlan-interface10`, `Trk1`, `1/1/24`, `Gi1/0/1`, `Te1/0/1`, `Po1`, `Lo0`, `Vlan10` |
+| **Interfaces / VLANs** | Azul claro | `GE0/0/1`, `XGE0/0/1`, `10GE1/0/1`, `GigabitEthernet0/0/1`, `Eth-Trunk1`, `Vlanif10`, `Bridge-Aggregation1`, `Vlan-interface10`, `Trk1`, `1/1/24`, `Gi1/0/1`, `Te1/0/1`, `Po1`, `Lo0`, `Vlan10`, `vlan 141`, `voice-vlan 312` |
+| **Linhas de erro / aviso / info** | Vermelho / Amarelo / Azul | `Error: ...`, `Warning: ...`, `Info: ...` (Huawei), `% ...`, `Command authorization failed` (Cisco), `ERROR DOWN(motivo)` (Huawei) |
 
 **Comportamento inteligente:**
 - **No `putty.exe`:** o destaque é aplicado somente na camada de renderização (`do_paint`), mantendo copiar/colar 100% limpo e preservando cores ANSI já enviadas por servidores Linux (`vim`, `htop`, `ls --color`).
 - **No `plink.exe`:** ativa automaticamente o modo ANSI TrueColour (`ENABLE_VIRTUAL_TERMINAL_PROCESSING`) quando a saída é um console interativo (Windows Terminal, PowerShell, CMD) e desativa automaticamente quando a saída é redirecionada para arquivo ou pipe.
+- **Customização sem recompilar ([highlight.conf](highlight.conf)):** se houver um arquivo `highlight.conf` na mesma pasta do `putty.exe`/`plink.exe`, ele é carregado automaticamente permitindo alterar cores RGB e adicionar novas palavras-chave, frases, prefixos de linha e interfaces sem precisar recompilar os executáveis. Se o arquivo não existir, todas as regras embutidas funcionam normalmente.
 
 ### 3. Opção para ativar/desativar na interface
 - O destaque de sintaxe vem **ativado por padrão**.
