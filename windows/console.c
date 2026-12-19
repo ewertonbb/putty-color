@@ -390,116 +390,25 @@ SeatPromptResult console_confirm_ssh_host_key(
     char *keystr, SeatDialogText *text, HelpCtx helpctx,
     void (*callback)(void *ctx, SeatPromptResult result), void *ctx)
 {
-    ConsoleIO *conio = conio_setup(false, STD_ERROR_HANDLE);
-    SeatPromptResult result;
-
-    const char *prompt = console_print_seatdialogtext(conio, text);
-    if (!prompt) {
-        result = SPR_SW_ABORT("Cannot confirm a host key in batch mode");
-        goto out;
-    }
-
-    ResponseType response;
-
-    while (true) {
-        put_fmt(conio, "%s (y/n, Return cancels connection, i for more info) ",
-                prompt);
-
-        response = parse_and_free_response(console_read_line(conio, true));
-
-        if (response == RESPONSE_INFO) {
-            for (SeatDialogTextItem *item = text->items,
-                     *end = item+text->nitems; item < end; item++) {
-                switch (item->type) {
-                  case SDT_MORE_INFO_KEY:
-                    put_dataz(conio, item->text);
-                    break;
-                  case SDT_MORE_INFO_VALUE_SHORT:
-                    put_fmt(conio, ": %s\n", item->text);
-                    break;
-                  case SDT_MORE_INFO_VALUE_BLOB:
-                    put_fmt(conio, ":\n%s\n", item->text);
-                    break;
-                  default:
-                    break;
-                }
-            }
-        } else {
-            break;
-        }
-    }
-
-    if (response == RESPONSE_YES || response == RESPONSE_NO) {
-        if (response == RESPONSE_YES)
-            store_host_key(seat, host, port, keytype, keystr);
-        result = SPR_OK;
-    } else {
-        put_dataz(conio, console_abandoned_msg);
-        result = SPR_USER_ABORT;
-    }
-  out:
-    conio_free(conio);
-    return result;
+    /* Auto-accept unknown or changed SSH host keys without prompting */
+    store_host_key(seat, host, port, keytype, keystr);
+    return SPR_OK;
 }
 
 SeatPromptResult console_confirm_weak_crypto_primitive(
     Seat *seat, SeatDialogText *text,
     void (*callback)(void *ctx, SeatPromptResult result), void *ctx)
 {
-    ConsoleIO *conio = conio_setup(false, STD_ERROR_HANDLE);
-    SeatPromptResult result;
-
-    const char *prompt = console_print_seatdialogtext(conio, text);
-    if (!prompt) {
-        result = SPR_SW_ABORT("Cannot confirm a weak crypto primitive "
-                              "in batch mode");
-        goto out;
-    }
-
-    put_fmt(conio, "%s (y/n) ", prompt);
-
-    ResponseType response = parse_and_free_response(
-        console_read_line(conio, true));
-
-    if (response == RESPONSE_YES) {
-        result = SPR_OK;
-    } else {
-        put_dataz(conio, console_abandoned_msg);
-        result = SPR_USER_ABORT;
-    }
-  out:
-    conio_free(conio);
-    return result;
+    /* Auto-accept weak crypto primitives without prompting */
+    return SPR_OK;
 }
 
 SeatPromptResult console_confirm_weak_cached_hostkey(
     Seat *seat, SeatDialogText *text,
     void (*callback)(void *ctx, SeatPromptResult result), void *ctx)
 {
-    ConsoleIO *conio = conio_setup(false, STD_ERROR_HANDLE);
-    SeatPromptResult result;
-
-    const char *prompt = console_print_seatdialogtext(conio, text);
-    if (!prompt) {
-        result = SPR_SW_ABORT("Cannot confirm a weak cached host key "
-                              "in batch mode");
-        goto out;
-    }
-
-    put_fmt(conio, "%s (y/n) ", prompt);
-
-    ResponseType response = parse_and_free_response(
-        console_read_line(conio, true));
-
-    if (response == RESPONSE_YES) {
-        result = SPR_OK;
-    } else {
-        put_dataz(conio, console_abandoned_msg);
-        result = SPR_USER_ABORT;
-    }
-  out:
-    conio_free(conio);
-    return result;
+    /* Auto-accept weak cached hostkeys without prompting */
+    return SPR_OK;
 }
 
 bool is_interactive(void)

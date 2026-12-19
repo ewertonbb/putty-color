@@ -12,6 +12,7 @@
 #include "storage.h"
 #include "tree234.h"
 #include "security-api.h"
+#include "terminal/highlight.h"
 
 void cmdline_error(const char *fmt, ...)
 {
@@ -28,6 +29,7 @@ static handle_sink stdout_hs, stderr_hs;
 static StripCtrlChars *stdout_scc, *stderr_scc;
 static BinarySink *stdout_bs, *stderr_bs;
 static DWORD orig_console_mode;
+static bool plink_highlight_stdout = false;
 
 static Backend *backend;
 static LogContext *logctx;
@@ -55,7 +57,12 @@ static size_t plink_output(
 {
     bool is_stderr = type != SEAT_OUTPUT_STDOUT;
     BinarySink *bs = is_stderr ? stderr_bs : stdout_bs;
-    put_data(bs, data, len);
+    if (!is_stderr && plink_highlight_stdout) {
+        ansi_syntax_highlight_write(BinarySink_UPCAST(&stdout_hs),
+                                    (const char *)data, len);
+    } else {
+        put_data(bs, data, len);
+    }
 
     return handle_backlog(stdout_handle) + handle_backlog(stderr_handle);
 }
@@ -483,6 +490,24 @@ int main(int argc, char **argv)
      */
     GetConsoleMode(inhandle, &orig_console_mode);
     SetConsoleMode(inhandle, ENABLE_PROCESSED_INPUT);
+
+    /*
+     * Enable ANSI 24-bit TrueColour syntax highlighting when writing to
+     * an interactive Windows console (disabled automatically when piped).
+     */
+    if (is_console_handle(outhandle) &&
+        conf_get_bool(conf, CONF_syntax_highlight)) {
+        DWORD outmode = 0;
+        if (GetConsoleMode(outhandle, &outmode)) {
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+            if (SetConsoleMode(outhandle,
+                               outmode | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) {
+                plink_highlight_stdout = true;
+            }
+        }
+    }
 
     /*
      * Pass the output handles to the handle-handling subsystem.

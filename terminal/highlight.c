@@ -14,11 +14,12 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "putty.h"
-#include "terminal.h"
-#include "highlight.h"
+#include "terminal/terminal.h"
+#include "terminal/highlight.h"
 
 /* MobaXterm-inspired dark-background RGB palette */
 typedef struct {
@@ -690,4 +691,174 @@ void term_syntax_highlight_line(termchar *line, int cols)
 
     if (s != stack_buf)
         sfree(s);
+}
+
+/*
+ * Helper for ANSI stream highlighting (plink.exe): emit a single styled
+ * span using 24-bit ANSI TrueColour escape codes.
+ */
+static void ansi_emit_styled(BinarySink *bs, const char *s, int len,
+                             hl_style style)
+{
+    char esc[40];
+    int elen = snprintf(esc, sizeof(esc),
+                        style.bold ? "\x1b[1;38;2;%u;%u;%um"
+                                   : "\x1b[38;2;%u;%u;%um",
+                        (unsigned)style.r, (unsigned)style.g,
+                        (unsigned)style.b);
+    if (elen > 0)
+        put_data(bs, esc, (size_t)elen);
+    put_data(bs, s, (size_t)len);
+    put_data(bs, "\x1b[0m", 4);
+}
+
+/*
+ * Highlight a plain-text segment (no ESC sequences inside) and write to `bs`.
+ */
+static void ansi_highlight_segment(BinarySink *bs, const char *s, int len)
+{
+    int pos = 0;
+    int plain_start = 0;
+
+    while (pos < len) {
+        char c = s[pos];
+        int match_len = 0;
+        hl_style style = { 0, 0, 0, false };
+
+        if (c == '*' && pos + 5 <= len &&
+            strncasecmp_ascii(s + pos, "*down", 5) &&
+            (pos + 5 == len || !is_word_char(s[pos + 5]))) {
+            match_len = 5;
+            style = HL_RED;
+        } else if (is_ascii_hex(c) && (match_len = match_mac(s, len, pos)) > 0) {
+            style = HL_MAGENTA;
+        } else if (is_ascii_digit(c) && (match_len = match_ipv4(s, len, pos)) > 0) {
+            style = HL_CYAN;
+        } else if ((is_ascii_hex(c) || c == ':') &&
+                   (match_len = match_ipv6(s, len, pos)) > 0) {
+            style = HL_MAGENTA;
+        } else if (is_ascii_alnum(c) &&
+                   (match_len = match_interface(s, len, pos)) > 0) {
+            style = HL_BLUE;
+        } else if (is_ascii_alnum(c) && (pos == 0 || !is_word_char(s[pos - 1]))) {
+            for (int i = 0; phrases[i].phrase != NULL; i++) {
+                size_t plen = strlen(phrases[i].phrase);
+                if (pos + (int)plen <= len &&
+                    strncasecmp_ascii(s + pos, phrases[i].phrase, plen) &&
+                    (pos + (int)plen == len || !is_word_char(s[pos + plen]))) {
+                    match_len = (int)plen;
+                    style = *phrases[i].style;
+                    break;
+                }
+            }
+            if (match_len == 0) {
+                int wend = pos;
+                while (wend < len && is_word_char(s[wend]))
+                    wend++;
+                int wlen = wend - pos;
+                for (int i = 0; keywords[i].word != NULL; i++) {
+                    size_t klen = strlen(keywords[i].word);
+                    if ((int)klen == wlen &&
+                        strncasecmp_ascii(s + pos, keywords[i].word, klen)) {
+                        match_len = wlen;
+                        style = *keywords[i].style;
+                        break;
+                    }
+                }
+                if (match_len == 0) {
+                    pos = wend;
+                    continue;
+                }
+            }
+        }
+
+        if (match_len > 0) {
+            if (pos > plain_start)
+                put_data(bs, s + plain_start, (size_t)(pos - plain_start));
+            ansi_emit_styled(bs, s + pos, match_len, style);
+            pos += match_len;
+            plain_start = pos;
+        } else {
+            pos++;
+        }
+    }
+
+    if (len > plain_start)
+        put_data(bs, s + plain_start, (size_t)(len - plain_start));
+}
+
+void ansi_syntax_highlight_write(BinarySink *bs, const char *data, size_t len)
+{
+    if (!data || len == 0)
+        return;
+
+    /*
+     * Track whether remote output has set a non-default ANSI SGR colour so
+     * we don't clobber explicit colours from Linux tools (ls, vim, etc.).
+     */
+    static bool in_remote_colour = false;
+
+    size_t i = 0;
+    size_t seg_start = 0;
+
+    while (i < len) {
+        if ((unsigned char)data[i] == 0x1B) {
+            /* Flush plain text before this escape sequence */
+            if (i > seg_start) {
+                if (in_remote_colour)
+                    put_data(bs, data + seg_start, i - seg_start);
+                else
+                    ansi_highlight_segment(bs, data + seg_start,
+                                           (int)(i - seg_start));
+            }
+
+            /* Parse and forward the escape sequence verbatim */
+            size_t esc_start = i;
+            i++;
+            if (i < len && data[i] == '[') {
+                /* CSI sequence: ESC [ params final_byte (0x40..0x7E) */
+                i++;
+                size_t param_start = i;
+                while (i < len && !((unsigned char)data[i] >= 0x40 &&
+                                    (unsigned char)data[i] <= 0x7E)) {
+                    i++;
+                }
+                if (i < len) {
+                    if (data[i] == 'm') {
+                        /* SGR: reset if empty or "0" */
+                        size_t plen = i - param_start;
+                        if (plen == 0 || (plen == 1 && data[param_start] == '0'))
+                            in_remote_colour = false;
+                        else
+                            in_remote_colour = true;
+                    }
+                    i++;
+                }
+            } else if (i < len && data[i] == ']') {
+                /* OSC sequence: ESC ] ... (BEL or ESC \) */
+                i++;
+                while (i < len) {
+                    if ((unsigned char)data[i] == 0x07) { i++; break; }
+                    if ((unsigned char)data[i] == 0x1B && i + 1 < len &&
+                        data[i + 1] == '\\') { i += 2; break; }
+                    i++;
+                }
+            } else if (i < len) {
+                i++;
+            }
+
+            put_data(bs, data + esc_start, i - esc_start);
+            seg_start = i;
+            continue;
+        }
+        i++;
+    }
+
+    if (len > seg_start) {
+        if (in_remote_colour)
+            put_data(bs, data + seg_start, len - seg_start);
+        else
+            ansi_highlight_segment(bs, data + seg_start,
+                                   (int)(len - seg_start));
+    }
 }
