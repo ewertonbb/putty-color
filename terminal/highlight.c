@@ -272,15 +272,14 @@ static void load_highlight_config_once(void)
  * Check whether a cell is eligible for syntax highlighting:
  * - uses default foreground colour (no explicit ANSI fg)
  * - has no explicit truecolour fg
- * - is not reverse-video (e.g. text selection or cursor highlight)
+ * Note: ATTR_REVERSE (selection) is intentionally allowed so PuTTY
+ * automatically inverts the highlight colour onto the selection background.
  */
 static inline bool cell_eligible(const termchar *tc)
 {
     if ((tc->attr & ATTR_FGMASK) != ATTR_DEFFG)
         return false;
     if (tc->truecolour.fg.enabled)
-        return false;
-    if (tc->attr & ATTR_REVERSE)
         return false;
     return true;
 }
